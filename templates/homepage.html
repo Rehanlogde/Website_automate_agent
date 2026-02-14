@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>AI Chatbot</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    /* IMAGE POPUP */
+.image-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.85);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.image-modal-content {
+  position: relative;
+  max-width: 90%;
+  max-height: 90%;
+}
+
+.image-modal img {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+}
+
+.close-btn {
+  position: absolute;
+  top: -40px;
+  right: 0;
+  font-size: 32px;
+  color: #fff;
+  cursor: pointer;
+}
+
+    * {
+      box-sizing: border-box;
+      font-family: "Inter", system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      height: 100vh;
+      background: #0b141a;
+      color: #e9edef;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* HEADER */
+    .chat-header {
+      height: 64px;
+      background: #111b21;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      font-size: 18px;
+      font-weight: 600;
+      border-bottom: 1px solid #1f2c33;
+    }
+
+    .status {
+      width: 10px;
+      height: 10px;
+      background: #00d26a;
+      border-radius: 50%;
+      margin-right: 12px;
+    }
+
+    /* MESSAGES */
+    .chat-messages {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .message {
+      max-width: 70%;
+      padding: 14px 16px;
+      border-radius: 16px;
+      font-size: 15px;
+      line-height: 1.4;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: #005c4b;
+      border-bottom-right-radius: 6px;
+    }
+
+    .bot {
+      align-self: flex-start;
+      background: #1f2c33;
+      border-bottom-left-radius: 6px;
+    }
+
+    .typing {
+      font-size: 13px;
+      color: #8696a0;
+      margin-left: 4px;
+    }
+
+    /* INPUT BAR */
+    .chat-input {
+      height: 72px;
+      background: #111b21;
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      gap: 10px;
+      border-top: 1px solid #1f2c33;
+    }
+
+    input {
+      flex: 1;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 24px;
+      border: none;
+      outline: none;
+      background: #1f2c33;
+      color: #e9edef;
+      font-size: 15px;
+    }
+
+    button {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: #00a884;
+      color: #fff;
+      font-size: 18px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: #00c89a;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* MOBILE TWEAKS */
+    @media (max-width: 600px) {
+      .message {
+        max-width: 85%;
+      }
+    }
+    /* VOICE INTERFACE */
+.voice-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.7);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 10000;
+}
+
+.voice-card {
+  background: #111b21;
+  padding: 40px 32px;
+  border-radius: 20px;
+  text-align: center;
+  width: 320px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  animation: popIn 0.25s ease;
+}
+
+.voice-card h3 {
+  margin: 20px 0 8px;
+  font-size: 20px;
+}
+
+.voice-card p {
+  font-size: 14px;
+  color: #8696a0;
+}
+
+.mic-circle {
+  width: 90px;
+  height: 90px;
+  margin: auto;
+  border-radius: 50%;
+  background: #00a884;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  animation: pulse 1.4s infinite;
+}
+
+.stop-btn {
+  margin-top: 24px;
+  background: #ff4d4f;
+  border: none;
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 20px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(0,168,132,0.6); }
+  70% { box-shadow: 0 0 0 20px rgba(0,168,132,0); }
+  100% { box-shadow: 0 0 0 0 rgba(0,168,132,0); }
+}
+
+@keyframes popIn {
+  from { transform: scale(0.9); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+  </style>
+</head>
+
+<body>
+<!-- VOICE INTERFACE MODAL -->
+<div id="voiceModal" class="voice-modal">
+  <div class="voice-card">
+    <div class="mic-circle">
+      🎤
+    </div>
+    <h3>Listening…</h3>
+    <p>Speak clearly. We’re converting your voice to text.</p>
+    <button class="stop-btn" onclick="stopListening()">Stop</button>
+  </div>
+</div>
+
+
+    
+<!-- IMAGE POPUP MODAL -->
+<div id="imageModal" class="image-modal">
+  <div class="image-modal-content">
+    <span class="close-btn" onclick="closeImageModal()">×</span>
+    <img id="popupImage" src="../static/generated.png" alt="Generated Image" />
+  </div>
+</div>
+  <!-- HEADER -->
+  <div class="chat-header">
+    <div class="status"></div>
+    AI Assistant
+  </div>
+
+  <!-- MESSAGES -->
+  <div class="chat-messages" id="messages">
+    <div class="message bot">
+      👋 Hi! I’m your AI assistant. Ask me anything.
+    </div>
+  </div>
+
+  <!-- INPUT -->
+  <div class="chat-input">
+    <input id="input" type="text" name="userinput" placeholder="Type a message..." />
+    <button onclick="voicelistening(); showvoiceinterface()">voice note</button>
+    <button onclick="sendMessage()">➤</button>
+  </div>
+
+  <script>
+    const messages = document.getElementById("messages");
+    const input = document.getElementById("input");
+    var recognition;
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
+
+    function addMessage(text, sender) {
+      const msg = document.createElement("div");
+      msg.className = `message ${sender}`;
+      msg.textContent = text;
+      messages.appendChild(msg);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function showTyping() {
+      const typing = document.createElement("div");
+      typing.id = "typing";
+      typing.className = "typing";
+      typing.textContent = "Generating the response...";
+      messages.appendChild(typing);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function hideTyping() {
+      const typing = document.getElementById("typing");
+      if (typing) typing.remove();
+    }
+
+    async function sendMessage() {
+      const text = input.value.trim();
+      if (!text) {
+        console.log("add msg bro")
+        return
+      }     
+      addMessage(text, "user");
+      input.value = "";
+
+      showTyping();
+    
+      console.log("sending request")
+      const response =await fetch("http://127.0.0.1:5000/chatbot", {
+        headers : {
+            'Content-Type' : "application/json"
+
+        },
+        method : "POST",
+        body : JSON.stringify({message : text})
+      })
+      console.log("Request sent")
+      const data = await response.json ();
+      if(data['msg'] ==='success'){
+        if(data['botmessage'] !=null)   
+      {
+        const botmsg = data['botmessage']
+        hideTyping();
+        addMessage(botmsg, "bot");
+      }
+      if(data['types'] == "action")
+      {
+        console.log("Be causious performing an action")
+        if (data['kind'] == "navigate") {
+            console.log("navigating to : ",data['path'])
+            window.location = data['path']
+        }
+        else if(data['kind'] == 'formfilling')
+        {
+          console.log("filling the form wait ha")
+          window.location = data['path']
+        }
+      }
+        else if(data['img'])
+      {
+        console.log("showingimg")
+        openImageModal()
+        console.log("opening image")
+      }
+      }
+else{
+    alert("error occurred")
+}
+    }
+    function openImageModal() {
+  const modal = document.getElementById("imageModal");
+  const img = document.getElementById("popupImage");
+  modal.style.display = "flex";
+}
+
+function closeImageModal() {
+  const modal = document.getElementById("imageModal");
+  const img = document.getElementById("popupImage");
+
+  img.src = ""; // clear path
+  modal.style.display = "none";
+}
+
+
+function voicelistening() {
+  console.log("iam here inside voice listening")
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    alert("browser dont support")
+  }
+
+  recognition = new SpeechRecognition();
+  recognition.continuous = true
+  recognition.interimResults = false
+
+  console.log("assigned attrs")
+  recognition.lang = 'en-us'
+  recognition.onresult=(event)=>{
+     const transcript =  event.results[0][0].transcript;
+     input.value = transcript;
+     addMessage(transcript,'botmessage')
+     sendMessage()
+  console.log(transcript)
+  stopListening()
+    }
+      recognition.start()
+}
+
+function showvoiceinterface() {
+  document.getElementById("voiceModal").style.display = "flex";
+}
+
+function closeVoiceInterface() {
+  document.getElementById("voiceModal").style.display = "none";
+}
+function stopListening()
+{
+  console.log("iam here inside stop listening")
+  recognition.stop()
+  closeVoiceInterface() 
+}
+</script>
+
+</body>
+</html>
